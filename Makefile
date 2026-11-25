@@ -26,6 +26,15 @@ PLIST     := $(HOME)/Library/LaunchAgents/$(LABEL).plist
 LOG       := $(HOME)/Library/Logs/switchlang.log
 DOMAIN    := gui/$(shell id -u)
 
+# System shortcut 60 "Select the previous input source". Bound to F18 (key
+# code 79, function-key flag 0x800000) it switches the layout while Secure
+# Input is on (a focused password field), when no event tap sees the key.
+# Otherwise switchlang swallows F18 first and the shortcut never fires.
+HOTKEYS          := com.apple.symbolichotkeys
+ACTIVATE         := /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings
+HOTKEY_F18       := <dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>65535</integer><integer>79</integer><integer>8388608</integer></array><key>type</key><string>standard</string></dict></dict>
+HOTKEY_DEFAULT   := <dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>262144</integer></array><key>type</key><string>standard</string></dict></dict>
+
 .PHONY: all build app install uninstall status log run clean
 
 all: app
@@ -54,6 +63,8 @@ install: app
 	sed -e 's|@LABEL@|$(LABEL)|g' -e 's|@EXECUTABLE@|$(EXECUTABLE)|g' -e 's|@LOG@|$(LOG)|g' \
 		Resources/launchagent.plist > $(PLIST)
 	launchctl bootstrap $(DOMAIN) $(PLIST)
+	defaults write $(HOTKEYS) AppleSymbolicHotKeys -dict-add 60 '$(HOTKEY_F18)'
+	$(ACTIVATE) -u
 	@echo "installed $(DEST); grant Accessibility to switchlang if asked"
 
 uninstall:
@@ -61,7 +72,9 @@ uninstall:
 	rm -f $(PLIST)
 	rm -rf $(DEST)
 	hidutil property --set '{"UserKeyMapping":[]}' >/dev/null
-	@echo "switchlang removed, Caps Lock remap dropped"
+	defaults write $(HOTKEYS) AppleSymbolicHotKeys -dict-add 60 '$(HOTKEY_DEFAULT)'
+	$(ACTIVATE) -u
+	@echo "switchlang removed, Caps Lock remap and F18 shortcut dropped"
 
 status:
 	@launchctl print $(DOMAIN)/$(LABEL) 2>/dev/null | grep -E '^\s*(state|pid|last exit code) =' \

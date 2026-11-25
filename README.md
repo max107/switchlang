@@ -25,6 +25,12 @@
    Ремап применяется при старте и при подключении каждой клавиатуры.
 2. Активный event tap ловит F18 key down и сразу вызывает `TISSelectInputSource`.
    F18 до приложений не доходит.
+3. Пока включён Secure Input (фокус в поле пароля, например в Chrome), macOS не отдаёт клавиши
+   ни event tap, ни IOHIDManager, даже если приложение с полем в фоне. На этот случай `make install`
+   назначает F18 на системный шорткат «Select the previous input source»: он переключает
+   на отпускании, зато работает и при Secure Input. В обычном режиме switchlang перехватывает F18
+   раньше, и шорткат не срабатывает. Кто держит Secure Input:
+   `ioreg -l -w0 | rg -o 'kCGSSessionSecureInputPID"=[0-9]+'`.
 
 Замер: 89/89 нажатий, переключение в среднем через 10 ms после нажатия (максимум 26 ms).
 
@@ -54,5 +60,5 @@ make install SIGN_IDENTITY="Apple Development: …"
 make status     # состояние агента в launchd
 make log        # ~/Library/Logs/switchlang.log
 make run        # запустить сборку в терминале (агент перед этим останови)
-make uninstall  # убрать агента, приложение и ремап Caps Lock
+make uninstall  # убрать агента, приложение, ремап Caps Lock и шорткат F18
 ```

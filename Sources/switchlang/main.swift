@@ -14,6 +14,10 @@
 // again whenever a keyboard is attached (hidutil mappings do not survive
 // reboots and may not reach a reconnected keyboard).
 //
+// While Secure Input is on (a focused password field) no event tap gets the
+// key; `make install` binds F18 to the system shortcut "Select the previous
+// input source" for that case, which this tap otherwise pre-empts.
+//
 // Needs Accessibility permission (an active event tap). Built into
 // switchlang.app and installed as a LaunchAgent by `make install`.
 import Carbon

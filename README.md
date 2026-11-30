@@ -1,64 +1,66 @@
 # switchlang
 
-Переключение раскладки по Caps Lock в macOS — сразу на нажатии, без пропусков.
+**English** | [Русский](README.ru.md)
 
-| Клавиша | Действие |
+Switch the keyboard layout with Caps Lock on macOS — on key down, with no missed presses.
+
+| Key | Action |
 | --- | --- |
-| Caps Lock | следующая раскладка из включённых (ABC ⇄ Russian) |
-| Shift+Caps Lock | обычный Caps Lock |
+| Caps Lock | next enabled layout (ABC ⇄ Russian) |
+| Shift+Caps Lock | regular Caps Lock |
 
-## Зачем
+## Why
 
-Встроенный режим «Use the Caps Lock key to switch to and from ABC» на macOS 27.0.1
-(замер на встроенной клавиатуре MacBook и на ZSA Moonlander):
+The built-in option "Use the Caps Lock key to switch to and from ABC" on macOS 27.0.1
+(measured on a MacBook built-in keyboard and on a ZSA Moonlander):
 
-- нажатия короче ~75 ms теряются целиком;
-- остальные доходят до системы через ~80 ms после нажатия, раскладка меняется только на отпускании;
-- в быстрой серии (~200 ms между нажатиями) часть нажатий не переключает раскладку.
+- presses shorter than ~75 ms are lost entirely;
+- the rest reach the system ~80 ms after the press, and the layout changes only on key release;
+- in a fast series (~200 ms between presses) some presses do not switch the layout.
 
-Системный шорткат «Select the previous input source» тоже срабатывает только на отпускании:
-первая буква после Caps уходит в старой раскладке.
+The system shortcut "Select the previous input source" also fires only on key release:
+the first letter typed after Caps goes out in the old layout.
 
-## Как работает
+## How it works
 
-1. `hidutil` переназначает Caps Lock в F18 на уровне HID — без задержки Caps Lock.
-   Ремап применяется при старте и при подключении каждой клавиатуры.
-2. Активный event tap ловит F18 key down и сразу вызывает `TISSelectInputSource`.
-   F18 до приложений не доходит.
-3. Пока включён Secure Input (фокус в поле пароля, например в Chrome), macOS не отдаёт клавиши
-   ни event tap, ни IOHIDManager, даже если приложение с полем в фоне. На этот случай `make install`
-   назначает F18 на системный шорткат «Select the previous input source»: он переключает
-   на отпускании, зато работает и при Secure Input. В обычном режиме switchlang перехватывает F18
-   раньше, и шорткат не срабатывает. Кто держит Secure Input:
+1. `hidutil` remaps Caps Lock to F18 at the HID level, which removes the Caps Lock delay.
+   The remap is applied at start and whenever a keyboard is attached.
+2. An active event tap catches F18 key down and calls `TISSelectInputSource` right away.
+   F18 never reaches applications.
+3. While Secure Input is on (a focused password field, for example in Chrome), macOS passes keys
+   to neither an event tap nor IOHIDManager, even when the app with the field is in the background.
+   For that case `make install` binds F18 to the system shortcut "Select the previous input source":
+   it switches on key release, but it works under Secure Input too. Otherwise switchlang catches F18
+   first, and the shortcut does not fire. To see who holds Secure Input:
    `ioreg -l -w0 | rg -o 'kCGSSessionSecureInputPID"=[0-9]+'`.
 
-Замер: 89/89 нажатий, переключение в среднем через 10 ms после нажатия (максимум 26 ms).
+Measured: 89/89 presses, the layout switches 10 ms after the press on average (26 ms at most).
 
-## Сборка и установка
+## Build and install
 
-Нужны Xcode Command Line Tools (Swift 5.9+), macOS 13+.
+Requires Xcode Command Line Tools (Swift 5.9+) and macOS 13+.
 
 ```sh
 make            # build/switchlang.app
 make install    # ~/Applications/switchlang.app + LaunchAgent com.falaleev.switchlang
 ```
 
-После `make install` дай доступ: System Settings → Privacy & Security → Accessibility → switchlang.
-Агент перезапускается каждые 10 s и подхватит разрешение сам. Встроенное переключение по Caps Lock
-в настройках клавиатуры лучше выключить.
+After `make install`, grant access: System Settings → Privacy & Security → Accessibility → switchlang.
+The agent restarts every 10 s and picks up the permission on its own. Turn off the built-in
+Caps Lock switching in the keyboard settings.
 
-Подпись по умолчанию ad-hoc: macOS привязывает разрешение к конкретной сборке, после каждой
-переустановки его надо выдать заново. С настоящим сертификатом разрешение переживает пересборку:
+The default signature is ad-hoc: macOS ties the permission to that exact build, so it has to be
+granted again after every reinstall. With a real certificate the permission survives rebuilds:
 
 ```sh
 make install SIGN_IDENTITY="Apple Development: …"
 ```
 
-## Обслуживание
+## Maintenance
 
 ```sh
-make status     # состояние агента в launchd
+make status     # agent state in launchd
 make log        # ~/Library/Logs/switchlang.log
-make run        # запустить сборку в терминале (агент перед этим останови)
-make uninstall  # убрать агента, приложение, ремап Caps Lock и шорткат F18
+make run        # run the build in the terminal (stop the agent first)
+make uninstall  # remove the agent, the app, the Caps Lock remap and the F18 shortcut
 ```
